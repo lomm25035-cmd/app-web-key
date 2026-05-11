@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>DUC HUY KEY SYSTEM</title>
+
+<style>
+body{
+margin:0;
+background:black;
+color:#00ff9d;
+font-family:monospace;
+}
+
+.container{
+width:380px;
+height:95vh;
+margin:auto;
+overflow-y:auto;
+border:1px solid #00ff9d;
+border-radius:15px;
+padding:15px;
+}
+
+.container::-webkit-scrollbar{width:5px;}
+.container::-webkit-scrollbar-thumb{background:#00ff9d;border-radius:10px;}
+
+h1{text-align:center;letter-spacing:2px;}
+
+input,button{
+width:100%;
+padding:10px;
+margin-top:8px;
+border-radius:10px;
+border:1px solid #00ff9d;
+background:black;
+color:#00ff9d;
+}
+
+button:hover{
+background:#00ff9d;
+color:black;
+}
+
+.section{
+border:1px solid #00ff9d;
+border-radius:12px;
+padding:10px;
+margin-top:10px;
+}
+
+/* WARNING BOX */
+#warn,#updateBox{
+position:fixed;
+top:20px;
+left:50%;
+transform:translateX(-50%);
+padding:10px;
+border-radius:10px;
+display:none;
+z-index:9999;
+font-weight:bold;
+}
+
+#warn{background:red;color:white;}
+#updateBox{background:orange;color:black;}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>DUC HUY KEY SYSTEM</h1>
+
+<!-- LOGIN -->
+<div id="login">
+
+<input id="key" placeholder="NHẬP KEY">
+<button onclick="login()">LOGIN</button>
+
+<p id="msg"></p>
+
+</div>
+
+<!-- MAIN -->
+<div id="main" style="display:none;">
+
+<div class="section">
+<h3>KEY ĐANG HOẠT ĐỘNG</h3>
+<div id="list"></div>
+</div>
+
+</div>
+
+</div>
+
+<!-- WARNING -->
+<div id="warn">
+⛔ KEY BỊ KICK - TỰ ĐĂNG XUẤT SAU <span id="wtime">5</span>s
+</div>
+
+<!-- UPDATE -->
+<div id="updateBox">
+⚠️ SYSTEM UPDATE - RESTART SAU <span id="utime">5</span>s
+</div>
+
+<script>
+
+let db = JSON.parse(localStorage.getItem("key_db") || "[]");
+
+/* LOGIN */
+function login(){
+
+let k=document.getElementById("key").value;
+let f=db.find(x=>x.key===k);
+
+if(!f){
+msg("❌ SAI KEY");
+return;
+}
+
+document.getElementById("login").style.display="none";
+document.getElementById("main").style.display="block";
+
+render();
+
+}
+
+/* RENDER KEY LIST */
+function render(){
+
+let box=document.getElementById("list");
+box.innerHTML="";
+
+db.forEach((k,i)=>{
+
+let now=Date.now();
+
+let status="🟢 ACTIVE";
+if(k.locked) status="⛔ LOCKED";
+if(now>k.exp) status="⌛ EXPIRED";
+
+box.innerHTML+=`
+<div style="border:1px solid #00ff9d;margin-top:8px;padding:8px;border-radius:10px;">
+<p>${k.key}</p>
+<p>${status}</p>
+
+<button onclick="kick(${i})">KICK</button>
+<button onclick="unlock(${i})">UNLOCK</button>
+<button onclick="update(${i})">UPDATE</button>
+
+</div>
+`;
+});
+
+}
+
+/* SAVE */
+function save(){
+localStorage.setItem("key_db",JSON.stringify(db));
+render();
+}
+
+/* KICK */
+function kick(i){
+db[i].locked=true;
+db[i].warning=Date.now()+5000;
+save();
+}
+
+/* UNLOCK */
+function unlock(i){
+db[i].locked=false;
+db[i].warning=0;
+db[i].update=0;
+save();
+}
+
+/* UPDATE */
+function update(i){
+db[i].update=Date.now()+5000;
+save();
+}
+
+/* CHECK SYSTEM */
+setInterval(()=>{
+
+let k=document.getElementById("key").value;
+if(!k) return;
+
+let f=db.find(x=>x.key===k);
+if(!f) return;
+
+/* LOCK */
+if(f.locked && !f.warning){
+alert("⛔ KEY BỊ KHÓA");
+location.reload();
+}
+
+/* KICK WARNING */
+if(f.warning){
+
+let t=Math.ceil((f.warning-Date.now())/1000);
+
+document.getElementById("warn").style.display="block";
+document.getElementById("wtime").innerText=t;
+
+if(t<=0){
+location.reload();
+}
+
+}
+
+/* UPDATE WARNING */
+if(f.update){
+
+let t=Math.ceil((f.update-Date.now())/1000);
+
+document.getElementById("updateBox").style.display="block";
+document.getElementById("utime").innerText=t;
+
+if(t<=0){
+location.reload();
+}
+
+}
+
+},1000);
+
+/* MSG */
+function msg(t){
+document.getElementById("msg").innerText=t;
+}
+
+</script>
+
+</body>
+</html>
